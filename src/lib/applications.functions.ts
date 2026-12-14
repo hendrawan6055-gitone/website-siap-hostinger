@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { TablesUpdate } from "@/integrations/supabase/types";
 import { calculatePrice, DAILY_INSPECTION_QUOTA } from "./pricing";
 
 const unitSchema = z.object({ capacity: z.number().positive(), qty: z.number().int().min(1).max(100) });
@@ -141,7 +142,7 @@ export const adminUpdateApplication = createServerFn({ method: "POST" })
     const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     if (!isAdmin) throw new Error("Akses khusus admin.");
     const db = await admin();
-    const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    const patch: TablesUpdate<"applications"> = { updated_at: new Date().toISOString() };
     if (data.paymentStatus) patch["payment_status"] = data.paymentStatus;
     if (data.stage !== undefined) patch["stage"] = data.stage;
     if (data.adminNote !== undefined) patch["admin_note"] = data.adminNote;

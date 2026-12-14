@@ -33,7 +33,7 @@ function AuthPage() {
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email: String(f.get("email")), password: String(f.get("password")) });
     setBusy(false);
-    if (error) return toast.error(error.message.includes("confirmed") ? "Email belum diverifikasi. Cek kotak masuk Anda." : "Email atau kata sandi salah.");
+    if (error) { toast.error(error.message.includes("confirmed") ? "Email belum diverifikasi. Cek kotak masuk Anda." : "Email atau kata sandi salah."); return; }
     navigate({ to: "/dashboard" });
   }
 
@@ -41,7 +41,7 @@ function AuthPage() {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const phone = String(f.get("phone")).replace(/[^0-9+]/g, "");
-    if (phone.length < 9) return toast.error("Nomor WhatsApp tidak valid.");
+    if (phone.length < 9) { toast.error("Nomor WhatsApp tidak valid."); return; }
     setBusy(true);
     const { error } = await supabase.auth.signUp({
       email: String(f.get("email")),
@@ -49,13 +49,13 @@ function AuthPage() {
       options: { emailRedirectTo: window.location.origin + "/dashboard", data: { full_name: String(f.get("name")), phone } },
     });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     setSent(true);
   }
 
   async function forgot() {
     const email = (document.getElementById("login-email") as HTMLInputElement | null)?.value;
-    if (!email) return toast.error("Isi email terlebih dahulu.");
+    if (!email) { toast.error("Isi email terlebih dahulu."); return; }
     await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
     toast.success("Tautan atur ulang kata sandi telah dikirim ke email Anda.");
   }

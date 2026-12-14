@@ -44,7 +44,7 @@ function Ajukan() {
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!point) return toast.error("Tandai titik lokasi instalasi di peta.");
+    if (!point) { toast.error("Tandai titik lokasi instalasi di peta."); return; }
     mutation.mutate({
       data: {
         ...price,

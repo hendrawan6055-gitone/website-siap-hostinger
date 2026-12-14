@@ -17,7 +17,7 @@ function Reset() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const { error } = await supabase.auth.updateUser({ password: pw });
-    if (error) return toast.error("Gagal mengubah kata sandi. Buka ulang tautan dari email.");
+    if (error) { toast.error("Gagal mengubah kata sandi. Buka ulang tautan dari email."); return; }
     toast.success("Kata sandi diperbarui.");
     navigate({ to: "/dashboard" });
   }

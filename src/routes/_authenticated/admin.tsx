@@ -95,7 +95,7 @@ function AdminDialog({ app, onClose }: { app: Application; onClose: () => void }
     const path = `${app.user_id}/${app.id}.pdf`;
     const { error } = await supabase.storage.from("certificates").upload(path, file, { upsert: true, contentType: "application/pdf" });
     setUploading(false);
-    if (error) return toast.error("Unggah sertifikat gagal (PDF maks. 10 MB).");
+    if (error) { toast.error("Unggah sertifikat gagal (PDF maks. 10 MB)."); return; }
     mutation.mutate({ data: { id: app.id, certificatePath: path } });
   }
 
