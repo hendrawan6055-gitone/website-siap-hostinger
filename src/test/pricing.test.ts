@@ -4,6 +4,11 @@ import { calculatePrice } from "@/lib/pricing";
 const base = { hasNidi: true, hasIuptls: true, province: "DKI Jakarta", city: "Jakarta Selatan" } as const;
 
 describe("Tarif SLO", () => {
+  it("total tanpa tambahan pajak sama dengan jumlah rincian tarif", () => {
+    const r = calculatePrice({ ...base, hasNidi: false, installationType: "TM", serviceType: "baru", units: [{ capacity: 500_000, qty: 1 }] });
+    expect(r.ok && r.total).toBe(15_000_000);
+    expect(r.ok && r.lines.reduce((sum, line) => sum + line.amount, 0)).toBe(15_000_000);
+  });
   it("TM baru 500.000 VA × 2 unit = 2 × 13,5 jt", () => {
     const r = calculatePrice({ ...base, installationType: "TM", serviceType: "baru", units: [{ capacity: 500_000, qty: 2 }] });
     expect(r.ok && r.total).toBe(27_000_000);

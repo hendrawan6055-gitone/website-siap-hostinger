@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { calculatePrice, DAILY_INSPECTION_QUOTA } from "./pricing";
+import { inspectionDateError, validProofPath } from "./application-rules";
 
 const unitSchema = z.object({ capacity: z.number().positive(), qty: z.number().int().min(1).max(100) });
 
@@ -24,11 +25,6 @@ const createSchema = z.object({
   units: z.array(unitSchema).min(1).max(50),
 });
 
-async function admin() {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  return supabaseAdmin;
-}
-
 export const createApplication = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => createSchema.parse(d))
@@ -41,7 +37,7 @@ export const createApplication = createServerFn({ method: "POST" })
     }
     const price = calculatePrice(data);
     if (!price.ok) throw new Error(price.error);
-    const db = await admin();
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { data: row, error } = await db
       .from("applications")
       .insert({
@@ -73,24 +69,27 @@ export const createApplication = createServerFn({ method: "POST" })
     return { id: row.id };
   });
 
-async function ownApp(userId: string, id: string) {
-  const db = await admin();
+async function ownApp(db: import("@supabase/supabase-js").SupabaseClient<import("@/integrations/supabase/types").Database>, userId: string, id: string) {
   const { data } = await db.from("applications").select("*").eq("id", id).maybeSingle();
   if (!data || data.user_id !== userId) throw new Error("Permohonan tidak ditemukan.");
-  return { db, app: data };
+  return data;
 }
 
 export const submitPaymentProof = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ id: z.string().uuid(), path: z.string().min(1) }).parse(d))
   .handler(async ({ data, context }) => {
-    const { db, app } = await ownApp(context.userId, data.id);
-    if (!data.path.startsWith(`${context.userId}/`)) throw new Error("Berkas tidak valid.");
+    const app = await ownApp(context.supabase, context.userId, data.id);
+    if (!validProofPath(data.path, context.userId, data.id)) throw new Error("Berkas tidak valid.");
     if (app.payment_status === "lunas") throw new Error("Pembayaran sudah lunas.");
-    await db
+    const { error: fileError } = await context.supabase.storage.from("payment-proofs").info(data.path);
+    if (fileError) throw new Error("Bukti transfer belum tersedia. Unggah ulang berkas.");
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: saved, error } = await db
       .from("applications")
       .update({ payment_proof_path: data.path, payment_status: "menunggu_verifikasi", updated_at: new Date().toISOString() })
-      .eq("id", data.id);
+      .eq("id", data.id).neq("payment_status", "lunas").select("id").maybeSingle();
+    if (error || !saved) throw new Error("Bukti pembayaran belum tersimpan. Coba lagi.");
     return { ok: true };
   });
 
@@ -98,7 +97,8 @@ export const getBookedCounts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ from: z.string(), to: z.string() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { data: rows } = await context.supabase.rpc("booked_inspection_counts", { _from: data.from, _to: data.to });
+    const { data: rows, error } = await context.supabase.rpc("booked_inspection_counts", { _from: data.from, _to: data.to });
+    if (error) throw new Error("Kuota jadwal belum dapat dimuat.");
     return (rows ?? []).map((r) => ({ date: r.inspection_date, booked: Number(r.booked) }));
   });
 
@@ -106,22 +106,19 @@ export const chooseInspectionDate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ id: z.string().uuid(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).parse(d))
   .handler(async ({ data, context }) => {
-    const { db, app } = await ownApp(context.userId, data.id);
-    if (app.payment_status !== "lunas") throw new Error("Jadwal dapat dipilih setelah pembayaran terverifikasi.");
-    const chosen = new Date(`${data.date}T00:00:00Z`);
-    const minDate = new Date();
-    minDate.setUTCHours(0, 0, 0, 0);
-    minDate.setUTCDate(minDate.getUTCDate() + 3);
-    if (chosen < minDate) throw new Error("Pilih tanggal minimal 3 hari dari sekarang.");
-    const dow = chosen.getUTCDay();
-    if (dow === 0 || dow === 6) throw new Error("Inspeksi hanya hari kerja.");
-    const { count } = await db
+    const app = await ownApp(context.supabase, context.userId, data.id);
+    const dateError = inspectionDateError(data.date, app.payment_status, app.stage);
+    if (dateError) throw new Error(dateError);
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { count, error: countError } = await db
       .from("applications")
       .select("id", { count: "exact", head: true })
       .eq("inspection_date", data.date)
       .neq("id", data.id);
     if ((count ?? 0) >= DAILY_INSPECTION_QUOTA) throw new Error("Kuota tanggal ini sudah penuh.");
-    await db.from("applications").update({ inspection_date: data.date, updated_at: new Date().toISOString() }).eq("id", data.id);
+    if (countError) throw new Error("Kuota jadwal belum dapat diperiksa.");
+    const { data: saved, error } = await db.from("applications").update({ inspection_date: data.date, updated_at: new Date().toISOString() }).eq("id", data.id).eq("payment_status", "lunas").lt("stage", 2).select("id").maybeSingle();
+    if (error || !saved) throw new Error(error?.message.includes("Kuota tanggal") ? "Kuota tanggal ini sudah penuh." : "Jadwal belum tersimpan. Muat ulang dan coba lagi.");
     return { ok: true };
   });
 
@@ -141,12 +138,17 @@ export const adminUpdateApplication = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     if (!isAdmin) throw new Error("Akses khusus admin.");
-    const db = await admin();
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: app } = await db.from("applications").select("user_id").eq("id", data.id).maybeSingle();
+    if (!app) throw new Error("Permohonan tidak ditemukan.");
     const patch: TablesUpdate<"applications"> = { updated_at: new Date().toISOString() };
     if (data.paymentStatus) patch["payment_status"] = data.paymentStatus;
     if (data.stage !== undefined) patch["stage"] = data.stage;
     if (data.adminNote !== undefined) patch["admin_note"] = data.adminNote;
     if (data.certificatePath) {
+      if (data.certificatePath !== `${app.user_id}/${data.id}.pdf`) throw new Error("Berkas sertifikat tidak valid.");
+      const { error: fileError } = await db.storage.from("certificates").info(data.certificatePath);
+      if (fileError) throw new Error("Sertifikat belum tersedia. Unggah ulang berkas.");
       patch["certificate_path"] = data.certificatePath;
       patch["stage"] = 5;
     }

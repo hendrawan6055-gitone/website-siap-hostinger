@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { applicationQuery, openPrivateFile } from "@/lib/application-queries";
 import { chooseInspectionDate, getBookedCounts, submitPaymentProof } from "@/lib/applications.functions";
 import { DAILY_INSPECTION_QUOTA, formatRupiah, PAYMENT_LABEL, SERVICE_LABEL, unitLabel, type InstallationType } from "@/lib/pricing";
+import { inspectionWindow } from "@/lib/application-rules";
 
 export const Route = createFileRoute("/_authenticated/permohonan/$id")({
   head: () => ({ meta: [{ title: "Detail Permohonan — SLO Online" }, { name: "robots", content: "noindex" }] }),
@@ -40,11 +41,9 @@ function Detail() {
   const [uploading, setUploading] = useState(false);
   const [picked, setPicked] = useState<Date | undefined>();
 
-  const minDate = new Date();
-  minDate.setHours(0, 0, 0, 0);
-  minDate.setDate(minDate.getDate() + 3);
-  const maxDate = new Date(minDate);
-  maxDate.setDate(maxDate.getDate() + 60);
+  const bookingWindow = inspectionWindow();
+  const minDate = new Date(`${bookingWindow.min}T00:00:00`);
+  const maxDate = new Date(`${bookingWindow.max}T00:00:00`);
 
   const booked = useQuery({
     queryKey: ["booked", ymd(minDate)],
@@ -130,7 +129,7 @@ function Detail() {
             <>
               <p className="mt-3 text-sm text-muted-foreground">Transfer sebesar <b className="text-foreground">{formatRupiah(Number(app.total))}</b> ke:</p>
               <div className="mt-2 rounded-lg bg-secondary p-3 text-sm">
-                <p className="font-semibold">Bank Mandiri · 000-000-0000000</p>
+                <p className="font-semibold">Bank BCA · 7331156055</p>
                 <p>a.n. PT. Nalendra Handal Solusindo</p>
                 <p className="text-xs text-muted-foreground">Berita transfer: {app.code}</p>
               </div>
@@ -161,9 +160,10 @@ function Detail() {
               <div className="space-y-3 text-sm">
                 <p className="text-muted-foreground">Pilih hari kerja minimal 3 hari dari sekarang. Tanggal yang penuh tidak dapat dipilih (kuota {DAILY_INSPECTION_QUOTA} inspeksi per hari).</p>
                 {picked && <p>Dipilih: <b>{fmtDate(ymd(picked))}</b></p>}
-                <Button disabled={!picked || dateMutation.isPending} onClick={() => picked && dateMutation.mutate({ data: { id: app.id, date: ymd(picked) } })}>
+                <Button disabled={!picked || dateMutation.isPending || booked.isPending || booked.isError} onClick={() => picked && dateMutation.mutate({ data: { id: app.id, date: ymd(picked) } })}>
                   {app.inspection_date ? "Ubah jadwal" : "Simpan jadwal"}
                 </Button>
+                {booked.isError && <p className="text-destructive">Kuota belum dapat dimuat. Coba muat ulang halaman.</p>}
               </div>
             </div>
           )}

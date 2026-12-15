@@ -15,8 +15,7 @@ export const Route = createFileRoute("/tentang")({
   component: About,
 });
 
-// TODO: ganti dengan kontak resmi perusahaan.
-const WA = "6281200000000";
+const WA = "628170076055";
 
 function About() {
   return (
@@ -29,12 +28,12 @@ function About() {
         <a href={`https://wa.me/${WA}`} target="_blank" rel="noreferrer" className="rounded-xl border border-border bg-card p-6 shadow-card">
           <MessageCircle className="h-8 w-8 text-success" />
           <p className="mt-3 font-bold">WhatsApp</p>
-          <p className="text-sm text-muted-foreground">+62 812-0000-0000</p>
+          <p className="text-sm text-muted-foreground">0817-0076-055</p>
         </a>
-        <a href="mailto:info@nalendra.co.id" className="rounded-xl border border-border bg-card p-6 shadow-card">
+        <a href="mailto:online@nalendra.co.id" className="rounded-xl border border-border bg-card p-6 shadow-card">
           <Mail className="h-8 w-8 text-primary" />
           <p className="mt-3 font-bold">Email</p>
-          <p className="text-sm text-muted-foreground">info@nalendra.co.id</p>
+          <p className="text-sm text-muted-foreground">online@nalendra.co.id</p>
         </a>
         <div className="rounded-xl border border-border bg-card p-6 shadow-card">
           <MapPin className="h-8 w-8 text-accent" />

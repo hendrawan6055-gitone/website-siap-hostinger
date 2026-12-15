@@ -142,7 +142,7 @@ export function CostSummary({ value }: { value: PriceInput }) {
             <span className="font-semibold">Total</span>
             <span className="text-2xl font-extrabold text-primary" data-testid="total">{formatRupiah(result.total)}</span>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">Faktur pajak diterbitkan sesuai NPWP bila diisi.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Total tanpa tambahan pajak.</p>
         </>
       ) : (
         <p className="mt-4 text-sm text-muted-foreground">{result.error}</p>

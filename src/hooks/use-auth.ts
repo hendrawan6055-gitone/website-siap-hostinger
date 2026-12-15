@@ -9,18 +9,22 @@ export function useAuth() {
 
   useEffect(() => {
     let active = true;
+    let version = 0;
     const load = async (u: User | null) => {
       if (!active) return;
+      const current = ++version;
       setUser(u);
+      setIsAdmin(false);
       if (u) {
         const { data } = await supabase.rpc("has_role", { _user_id: u.id, _role: "admin" });
-        if (active) setIsAdmin(Boolean(data));
+        if (active && current === version) setIsAdmin(Boolean(data));
       } else setIsAdmin(false);
-      if (active) setReady(true);
+      if (active && current === version) setReady(true);
     };
     supabase.auth.getSession().then(({ data }) => load(data.session?.user ?? null));
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
-      void load(session?.user ?? null);
+      // Auth callbacks run under the auth lock; defer queries until it is released.
+      setTimeout(() => { if (active) void load(session?.user ?? null); }, 0);
     });
     return () => {
       active = false;

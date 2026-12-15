@@ -15,6 +15,13 @@
       "when": 1797278444753,
       "tag": "0001_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797299685967,
+      "tag": "0002_protect_inspection_schedule",
+      "breakpoints": true
     }
   ]
 }

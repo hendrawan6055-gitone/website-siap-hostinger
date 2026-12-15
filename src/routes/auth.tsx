@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +26,13 @@ function AuthPage() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (active && data.session) void navigate({ to: "/dashboard", replace: true });
+    });
+    return () => { active = false; };
+  }, [navigate]);
 
   async function signIn(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -56,12 +63,13 @@ function AuthPage() {
   async function forgot() {
     const email = (document.getElementById("login-email") as HTMLInputElement | null)?.value;
     if (!email) { toast.error("Isi email terlebih dahulu."); return; }
-    await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+    if (error) { toast.error("Tautan belum terkirim. Silakan coba lagi."); return; }
     toast.success("Tautan atur ulang kata sandi telah dikirim ke email Anda.");
   }
 
   async function google() {
-    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/dashboard" });
+    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/auth" });
     if (r.error) toast.error("Gagal masuk dengan Google.");
     else if (!r.redirected) navigate({ to: "/dashboard" });
   }
