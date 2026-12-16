@@ -1,6 +1,13 @@
 # Deploy SLO Online ke VPS Hostinger
 
-Aplikasi ini adalah server Node.js (TanStack Start). Database, login, dan penyimpanan berkas tetap berjalan di Lovable Cloud, jadi VPS hanya menjalankan web server.
+Aplikasi memakai TanStack Start dan dapat ditargetkan ke server Node.js untuk VPS. **Panduan ini belum diuji pada VPS Hostinger dan belum merupakan pemasangan siap produksi.**
+
+## Prasyarat penting
+- Preview saat ini memakai Lovable Cloud untuk akun, permohonan, dan berkas.
+- Penyimpanan permohonan serta tindakan admin memerlukan `SUPABASE_SERVICE_ROLE_KEY` di server. Kunci tersebut tidak tersedia untuk diambil dari Lovable Cloud.
+- Untuk tetap memakai VPS Hostinger, siapkan layanan data milik sendiri terlebih dahulu, lalu sambungkan akun, tabel, aturan akses, dan penyimpanan berkas ke layanan tersebut. Jangan membuka akses tabel sebagai pengganti kunci server.
+- Jangan menganggap formulir berfungsi penuh di VPS hanya karena halaman tampil. Uji pengajuan, unggahan, admin, jadwal, dan unduhan setelah layanan data terhubung.
+- Logo saat ini memakai alamat aset Lovable dengan awalan `/__l5e/`; pastikan aset dapat diakses dari domain VPS sebelum peluncuran.
 
 ## 1. Siapkan VPS (Ubuntu 22.04/24.04)
 ```bash
@@ -15,7 +22,7 @@ git clone <repo-anda> slo-online && cd slo-online
 bun install
 NITRO_PRESET=node-server bun run build
 ```
-File `.env` (sudah ada di repo) berisi alamat backend dan kunci publik.
+Siapkan konfigurasi publik layanan data tujuan di `.env`. Simpan konfigurasi rahasia server hanya di VPS, bukan di repositori. Jangan memakai kunci publik sebagai pengganti kunci rahasia.
 
 ## 3. Jalankan dengan PM2
 ```bash
@@ -25,7 +32,7 @@ SUPABASE_PUBLISHABLE_KEY="$(grep VITE_SUPABASE_PUBLISHABLE_KEY .env | cut -d= -f
 pm2 start .output/server/index.mjs --name slo-online
 pm2 save && pm2 startup
 ```
-Server membutuhkan juga `SUPABASE_SERVICE_ROLE_KEY` untuk menyimpan permohonan. Kunci ini tidak tersedia di Lovable Cloud; bila ingin self-host penuh, gunakan hosting bawaan Lovable (Publish) atau hubungkan proyek Supabase sendiri.
+Contoh PM2 di atas belum menyertakan kunci server layanan data milik Anda sendiri. Jangan jalankan sebagai produksi sebelum konfigurasi tersebut lengkap. Hasil Node.js dan lokasi `.output/server/index.mjs` harus diverifikasi sesudah proses build pada VPS; target Lovable di lingkungan editor tetap berbeda.
 
 ## 4. Nginx + SSL
 ```nginx
@@ -43,4 +50,4 @@ sudo certbot --nginx -d slo.domainanda.co.id
 Arahkan DNS domain ke Cloudflare (proxy aktif), aktifkan WAF Managed Rules dan Bot Fight Mode.
 
 ## 6. Login Google & email
-Tambahkan domain baru di pengaturan Auth (Site URL / Redirect URL) agar tautan verifikasi email dan login Google kembali ke domain Anda.
+Tambahkan domain VPS sebagai alamat situs dan alamat kembali pada pengaturan akun layanan data tujuan. Login Google yang saat ini dikelola Lovable perlu disesuaikan dan diuji untuk layanan data tujuan. Verifikasi email, atur ulang kata sandi, dan login Google belum diperiksa pada domain VPS.

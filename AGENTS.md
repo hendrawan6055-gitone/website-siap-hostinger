@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application rules
+- Keep public pages in src/routes and signed-in pages under the managed _authenticated layout; TanStack Start is the sole router.
+- Keep price calculation in src/lib/pricing.ts and application validation in src/lib/application-rules.ts, with tests in src/test, so simulation and server decisions stay aligned.
+- Derive ownership from verified server auth and check admin roles through has_role; privileged writes import the generated server client inside handlers only.
+- Enforce inspection capacity atomically in the database trigger and use Asia/Jakarta calendar dates in both UI and server validation, preventing concurrent overbooking and timezone drift.
+- Keep official contacts and payment instructions consistent with project memory; deployment instructions must distinguish checked Lovable hosting from unverified VPS setup.

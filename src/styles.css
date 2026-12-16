@@ -170,5 +170,6 @@
 
 @media print {
   .no-print { display: none !important; }
+  [data-sonner-toaster] { display: none !important; }
   body { background: white; }
 }

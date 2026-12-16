@@ -49,7 +49,8 @@ export const allApplicationsQuery = (status: string) =>
   });
 
 export async function openPrivateFile(bucket: string, path: string) {
-  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 300);
+  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 300, bucket === "certificates" ? { download: "sertifikat-slo.pdf" } : undefined);
   if (error || !data) throw new Error("Berkas tidak dapat dibuka.");
-  window.open(data.signedUrl, "_blank", "noopener");
+  // Navigation preserves downloads after signing; an awaited popup is blocked on phones.
+  window.location.assign(data.signedUrl);
 }
