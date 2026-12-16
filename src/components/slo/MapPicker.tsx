@@ -19,10 +19,12 @@ function ClickHandler({ onChange }: Pick<Props, "onChange">) {
 
 export default function MapPicker({ value, onChange }: Props) {
   return (
-    <MapContainer aria-label="Peta lokasi instalasi" role="region" center={value ?? { lat: -6.3, lng: 106.8 }} zoom={value ? 15 : 9} className="h-72 w-full rounded-lg border border-border" scrollWheelZoom>
+    <div role="region" aria-label="Peta lokasi instalasi">
+    <MapContainer center={value ?? { lat: -6.3, lng: 106.8 }} zoom={value ? 15 : 9} className="h-72 w-full rounded-lg border border-border" scrollWheelZoom>
       <TileLayer attribution="&copy; OpenStreetMap" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
       <ClickHandler onChange={onChange} />
       {value && <Marker position={value} icon={icon} />}
     </MapContainer>
+    </div>
   );
 }
