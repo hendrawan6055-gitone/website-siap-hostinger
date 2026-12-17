@@ -8,3 +8,7 @@
 - [x] Pasang Bank BCA 7331156055 atas nama PT. Nalendra Handal Solusindo.
 - [x] Pajak: pengguna mengonfirmasi tanpa tambahan pajak.
 - [ ] Akun admin milik pengguna: menunggu pengguna mendaftar.
+- [ ] Ubah kapasitas ke pilihan kelompok tarif dengan harga otomatis.
+- [ ] Wajibkan nomor register lama dan nomor NIDI pada simulasi dan pengajuan.
+- [ ] Tambahkan kode diskon dan pengelolaan afiliasi admin, hitung ulang potongan saat pengajuan.
+- [ ] Uji perubahan simulasi, validasi, dan diskon di browser serta pengujian aturan.

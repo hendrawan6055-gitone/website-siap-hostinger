@@ -1,10 +1,13 @@
 import { Plus, Trash2 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { checkAffiliateCode } from "@/lib/affiliates.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { calculatePrice, formatRupiah, PROVINCES, TRANSPORT, unitLabel, IUPTLS_THRESHOLD_KW, type PriceInput } from "@/lib/pricing";
+import { applyDiscount, calculatePrice, capacityBands, capacityBandKey, formatRupiah, PROVINCES, TRANSPORT, unitLabel, IUPTLS_THRESHOLD_KW, type PriceInput } from "@/lib/pricing";
 
 export const defaultPriceInput: PriceInput = {
   installationType: "TM",
@@ -14,6 +17,9 @@ export const defaultPriceInput: PriceInput = {
   hasIuptls: true,
   province: "DKI Jakarta",
   city: "Jakarta Selatan",
+  oldRegisterNo: "",
+  nidiNumber: "",
+  discountCode: "",
 };
 
 function YesNo({ id, value, onChange }: { id: string; value: boolean; onChange: (v: boolean) => void }) {
@@ -59,18 +65,19 @@ export function PriceFields({ value, onChange }: { value: PriceInput; onChange: 
         </div>
       </div>
 
+      {value.serviceType !== "baru" && <div className="space-y-2"><Label htmlFor="oldreg">No. Register SLO lama</Label><Input id="oldreg" required maxLength={100} value={value.oldRegisterNo ?? ""} onChange={(e) => set({ oldRegisterNo: e.target.value })} /><p className="text-xs text-muted-foreground">Wajib untuk perpanjangan dan perubahan daya.</p></div>}
+
       <div className="space-y-3">
         <Label>Unit & kapasitas ({u} per unit)</Label>
         {value.units.map((unit, i) => (
           <div key={i} className="grid grid-cols-[minmax(0,1fr)_6rem_auto] items-center gap-2">
-            <Input
-              type="number"
-              min={0}
-              placeholder={value.installationType === "TM" ? "mis. 555000" : "mis. 250"}
-              aria-label={`Kapasitas unit ${i + 1}`}
-              value={unit.capacity || ""}
-              onChange={(e) => set({ units: value.units.map((x, j) => (j === i ? { ...x, capacity: Number(e.target.value) } : x)) })}
-            />
+            <Select value={capacityBandKey(value.installationType, unit.capacity)} onValueChange={(key) => {
+              const band = capacityBands(value.installationType).find((b) => b.key === key);
+              if (band) set({ units: value.units.map((x, j) => j === i ? { ...x, capacity: band.capacity } : x) });
+            }}>
+              <SelectTrigger aria-label={`Kapasitas unit ${i + 1}`} className="w-full min-w-0"><SelectValue placeholder="Pilih kelompok kapasitas" /></SelectTrigger>
+              <SelectContent>{capacityBands(value.installationType).map((b) => <SelectItem key={b.key} value={b.key}>{b.label} · {formatRupiah(value.serviceType === "perpanjangan" ? b.perpanjangan : b.baru)}</SelectItem>)}</SelectContent>
+            </Select>
             <Input
               type="number"
               min={1}
@@ -84,6 +91,7 @@ export function PriceFields({ value, onChange }: { value: PriceInput; onChange: 
           </div>
         ))}
         <p className="text-xs text-muted-foreground">Kolom kiri: kapasitas per unit ({u}). Kolom kanan: jumlah unit dengan kapasitas tersebut.</p>
+        {value.units.map((unit, i) => unit.capacity > 0 && <div key={i} className="space-y-2"><Label htmlFor={`actual-${i}`}>Kapasitas aktual unit {i + 1} ({u})</Label><Input id={`actual-${i}`} type="number" required min={0.001} step="any" value={unit.capacity} onChange={(e) => set({ units: value.units.map((x, j) => j === i ? { ...x, capacity: Number(e.target.value) } : x) })} /><p className="text-xs text-muted-foreground">Isi daya aktual instalasi. Kelompok tarif mengikuti daya ini; PLTD memakai total kW untuk izin.</p></div>)}
         <Button type="button" variant="outline" size="sm" onClick={() => set({ units: [...value.units, { capacity: 0, qty: 1 }] })}>
           <Plus className="mr-1 h-4 w-4" /> Tambah unit
         </Button>
@@ -93,6 +101,7 @@ export function PriceFields({ value, onChange }: { value: PriceInput; onChange: 
         <div className="space-y-2">
           <Label>NIDI (Nomor Identifikasi Instalasi)</Label>
           <YesNo id="nidi" value={value.hasNidi} onChange={(v) => set({ hasNidi: v })} />
+          {value.hasNidi && <div className="space-y-2"><Label htmlFor="nidi-number">Nomor NIDI</Label><Input id="nidi-number" required maxLength={100} value={value.nidiNumber ?? ""} onChange={(e) => set({ nidiNumber: e.target.value })} /></div>}
         </div>
         {value.installationType === "PLTD" && (
           <div className="space-y-2">
@@ -102,6 +111,7 @@ export function PriceFields({ value, onChange }: { value: PriceInput; onChange: 
           </div>
         )}
       </div>
+      <div className="space-y-2"><Label htmlFor="discount-code">Kode diskon afiliasi (opsional)</Label><Input id="discount-code" maxLength={32} value={value.discountCode ?? ""} placeholder="Masukkan kode afiliasi" onChange={(e) => set({ discountCode: e.target.value.toUpperCase().trim() })} /><p className="text-xs text-muted-foreground">Kode aktif dari admin mengurangi total biaya sesuai persentase.</p></div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
@@ -124,11 +134,16 @@ export function PriceFields({ value, onChange }: { value: PriceInput; onChange: 
 }
 
 export function CostSummary({ value }: { value: PriceInput }) {
-  const result = calculatePrice(value);
+  const check = useServerFn(checkAffiliateCode);
+  const code = value.discountCode?.trim().toUpperCase() ?? "";
+  const discount = useQuery({ queryKey: ["affiliate-quote", code], queryFn: () => check({ data: { code } }), enabled: /^[A-Z0-9_-]{3,32}$/.test(code), retry: false, staleTime: 0 });
+  const base = calculatePrice(value);
+  const result = base.ok && code && discount.data ? applyDiscount(base, discount.data.code, discount.data.percent) : base;
+  const codeError = code && (!/^[A-Z0-9_-]{3,32}$/.test(code) || discount.isError || (!discount.isPending && !discount.data));
   return (
     <div className="rounded-2xl border border-border bg-card p-6 shadow-card">
       <h3 className="font-bold text-primary-deep">Rincian biaya</h3>
-      {result.ok ? (
+      {codeError ? <p role="alert" className="mt-4 text-sm text-destructive">Kode diskon tidak valid, nonaktif, atau belum dapat diperiksa.</p> : code && discount.isPending ? <p className="mt-4 text-sm">Memeriksa kode diskon…</p> : result.ok ? (
         <>
           <ul className="mt-4 space-y-2 text-sm">
             {result.lines.map((l, i) => (

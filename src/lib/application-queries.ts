@@ -10,6 +10,7 @@ export type Application = {
   total: number; npwp: string | null; payment_status: string; payment_proof_path: string | null;
   inspection_date: string | null; stage: number; admin_note: string | null; certificate_path: string | null;
   created_at: string;
+  nidi_number: string | null; discount_code: string | null; discount_percent: number; discount_amount: number;
 };
 
 export const myApplicationsQuery = () =>

@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { TablesUpdate } from "@/integrations/supabase/types";
-import { calculatePrice, DAILY_INSPECTION_QUOTA } from "./pricing";
+import { applyDiscount, calculatePrice, documentError, DAILY_INSPECTION_QUOTA } from "./pricing";
 import { inspectionDateError, validProofPath } from "./application-rules";
 
 const unitSchema = z.object({ capacity: z.number().positive(), qty: z.number().int().min(1).max(100) });
@@ -12,6 +12,8 @@ const createSchema = z.object({
   serviceType: z.enum(["baru", "perpanjangan", "perubahan_daya"]),
   ownerName: z.string().trim().min(2).max(200),
   oldRegisterNo: z.string().trim().max(100).optional(),
+  nidiNumber: z.string().trim().max(100).optional(),
+  discountCode: z.string().trim().toUpperCase().max(32).optional(),
   hasNidi: z.boolean(),
   hasIuptls: z.boolean(),
   province: z.string().min(1),
@@ -32,12 +34,23 @@ export const createApplication = createServerFn({ method: "POST" })
     if (data.installationType === "PLTD" && data.serviceType === "perubahan_daya") {
       throw new Error("Perubahan daya hanya untuk SLO TM.");
     }
-    if (data.serviceType !== "baru" && !data.oldRegisterNo) {
-      throw new Error("No. Register SLO lama wajib diisi.");
-    }
-    const price = calculatePrice(data);
+    const priceInput = { ...data, oldRegisterNo: data.oldRegisterNo ?? "", nidiNumber: data.nidiNumber ?? "", discountCode: data.discountCode ?? "" };
+    const invalid = documentError(priceInput);
+    if (invalid) throw new Error(invalid);
+    let price = calculatePrice(priceInput);
     if (!price.ok) throw new Error(price.error);
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    let discountPercent = 0;
+    let discountAmount = 0;
+    if (data.discountCode) {
+      const { data: code, error } = await db.from("affiliate_codes").select("code,percent").eq("code", data.discountCode).eq("active", true).maybeSingle();
+      if (error) throw new Error("Diskon belum dapat diperiksa. Coba lagi.");
+      if (!code) throw new Error("Kode diskon tidak valid atau sudah nonaktif.");
+      discountPercent = Number(code.percent);
+      const discounted = applyDiscount(price, code.code, discountPercent);
+      price = discounted;
+      discountAmount = discounted.discountAmount;
+    }
     const { data: row, error } = await db
       .from("applications")
       .insert({
@@ -47,6 +60,10 @@ export const createApplication = createServerFn({ method: "POST" })
         owner_name: data.ownerName,
         old_register_no: data.serviceType === "baru" ? null : (data.oldRegisterNo ?? null),
         has_nidi: data.hasNidi,
+        nidi_number: data.hasNidi ? (data.nidiNumber ?? null) : null,
+        discount_code: data.discountCode || null,
+        discount_percent: discountPercent,
+        discount_amount: discountAmount,
         has_iuptls: data.installationType === "PLTD" ? data.hasIuptls : false,
         province: data.province,
         city: data.city,

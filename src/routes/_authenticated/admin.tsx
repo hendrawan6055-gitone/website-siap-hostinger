@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { allApplicationsQuery, openPrivateFile, type Application } from "@/lib/application-queries";
 import { adminUpdateApplication } from "@/lib/applications.functions";
 import { formatRupiah, PAYMENT_LABEL, SERVICE_LABEL, STAGES } from "@/lib/pricing";
+import { AffiliateManager } from "@/components/slo/AffiliateManager";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "Admin — SLO Online" }, { name: "robots", content: "noindex" }] }),
@@ -70,6 +71,7 @@ function Admin() {
         </table>
       </div>
       {selected && <AdminDialog app={selected} onClose={() => setSelected(null)} />}
+      <AffiliateManager />
     </div>
   );
 }
@@ -107,6 +109,9 @@ function AdminDialog({ app, onClose }: { app: Application; onClose: () => void }
           <p>SLO {app.installation_type} · {SERVICE_LABEL[app.service_type]} · {app.address}, {app.village}, {app.district}, {app.city}, {app.province}</p>
           <p>Unit: {app.units.map((u) => `${u.capacity} × ${u.qty}`).join(", ")} · NIDI: {app.has_nidi ? "ada" : "tidak"} {app.npwp ? `· NPWP ${app.npwp}` : ""}</p>
           <p className="font-semibold">Total {formatRupiah(Number(app.total))} · {PAYMENT_LABEL[app.payment_status]}</p>
+          {app.old_register_no && <p>No. Register SLO lama: {app.old_register_no}</p>}
+          {app.nidi_number && <p>Nomor NIDI: {app.nidi_number}</p>}
+          {app.discount_code && <p>Diskon afiliasi {app.discount_code}: {app.discount_percent}% · {formatRupiah(Number(app.discount_amount))}</p>}
           <div className="flex flex-wrap gap-2">
             {app.payment_proof_path && (
               <Button size="sm" variant="outline" onClick={() => openPrivateFile("payment-proofs", app.payment_proof_path!).catch((e) => toast.error(e.message))}>Lihat bukti bayar</Button>

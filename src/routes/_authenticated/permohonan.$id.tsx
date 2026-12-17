@@ -200,7 +200,8 @@ function Detail() {
         <h2 className="font-bold">Data instalasi</h2>
         <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
           <div><dt className="text-muted-foreground">Unit</dt><dd>{app.units.map((x) => `${x.capacity.toLocaleString("id-ID")} ${u} × ${x.qty}`).join(", ")}</dd></div>
-          <div><dt className="text-muted-foreground">NIDI</dt><dd>{app.has_nidi ? "Sudah ada" : "Diurus"}</dd></div>
+          <div><dt className="text-muted-foreground">NIDI</dt><dd>{app.has_nidi ? (app.nidi_number ?? "Sudah ada") : "Diurus"}</dd></div>
+          {app.discount_code && <div><dt className="text-muted-foreground">Kode diskon afiliasi</dt><dd>{app.discount_code} · {app.discount_percent}%</dd></div>}
           {app.installation_type === "PLTD" && <div><dt className="text-muted-foreground">IUPTLS / Wajib Lapor</dt><dd>{app.has_iuptls ? "Sudah ada" : "Diurus"}</dd></div>}
           {app.old_register_no && <div><dt className="text-muted-foreground">No. Register lama</dt><dd>{app.old_register_no}</dd></div>}
           <div className="sm:col-span-2"><dt className="text-muted-foreground">Alamat</dt><dd>{app.address}, {app.village}, {app.district}, {app.city}, {app.province}</dd></div>

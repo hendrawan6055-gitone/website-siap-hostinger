@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CostSummary, defaultPriceInput, PriceFields } from "@/components/slo/PriceFields";
 import { createApplication } from "@/lib/applications.functions";
+import { documentError } from "@/lib/pricing";
 
 const MapPicker = lazy(() => import("@/components/slo/MapPicker"));
 
@@ -22,7 +23,7 @@ function Ajukan() {
   const qc = useQueryClient();
   const create = useServerFn(createApplication);
   const [price, setPrice] = useState(defaultPriceInput);
-  const [form, setForm] = useState({ ownerName: "", oldRegisterNo: "", district: "", village: "", address: "", npwp: "" });
+  const [form, setForm] = useState({ ownerName: "", district: "", village: "", address: "", npwp: "" });
   const [point, setPoint] = useState<{ lat: number; lng: number } | null>(null);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -44,12 +45,13 @@ function Ajukan() {
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    const invalid = documentError(price);
+    if (invalid) { toast.error(invalid); return; }
     if (!point) { toast.error("Tandai titik lokasi instalasi di peta."); return; }
     mutation.mutate({
       data: {
         ...price,
         ownerName: form.ownerName,
-        ...(form.oldRegisterNo ? { oldRegisterNo: form.oldRegisterNo } : {}),
         ...(form.npwp ? { npwp: form.npwp } : {}),
         district: form.district,
         village: form.village,
@@ -74,9 +76,6 @@ function Ajukan() {
           <section className="space-y-4 rounded-2xl border border-border bg-card p-6">
             <h2 className="font-bold">2. Data instalasi & unit</h2>
             <PriceFields value={price} onChange={setPrice} />
-            {price.serviceType !== "baru" && (
-              <div className="space-y-2"><Label htmlFor="oldreg">No. Register SLO lama</Label><Input id="oldreg" required {...field("oldRegisterNo")} /></div>
-            )}
           </section>
           <section className="space-y-4 rounded-2xl border border-border bg-card p-6">
             <h2 className="font-bold">3. Alamat instalasi</h2>

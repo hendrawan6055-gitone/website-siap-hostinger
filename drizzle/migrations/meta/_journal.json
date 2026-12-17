@@ -22,6 +22,13 @@
       "when": 1797299685967,
       "tag": "0002_protect_inspection_schedule",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797486281936,
+      "tag": "0003_affiliate_discounts",
+      "breakpoints": true
     }
   ]
 }

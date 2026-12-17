@@ -73,10 +73,35 @@ export type PriceInput = {
   hasIuptls: boolean;
   province: string;
   city: string;
+  oldRegisterNo?: string;
+  nidiNumber?: string;
+  discountCode?: string;
 };
 
 export type CostLine = { label: string; amount: number };
 export type PriceResult = { ok: true; lines: CostLine[]; total: number } | { ok: false; error: string };
+
+export function documentError(input: PriceInput): string | null {
+  if (input.serviceType !== "baru" && !input.oldRegisterNo?.trim()) return "No. Register SLO lama wajib diisi.";
+  if (input.hasNidi && !input.nidiNumber?.trim()) return "Nomor NIDI wajib diisi jika sudah ada.";
+  return null;
+}
+
+export function applyDiscount(price: Extract<PriceResult, { ok: true }>, code: string, percent: number) {
+  if (!Number.isFinite(percent) || percent <= 0 || percent > 100) throw new Error("Persentase diskon tidak valid.");
+  const amount = Math.round(price.total * percent / 100);
+  return { ...price, lines: [...price.lines, { label: `Diskon afiliasi ${code} (${percent}%)`, amount: -amount }], total: price.total - amount, discountAmount: amount };
+}
+
+export function capacityBands(type: InstallationType) {
+  return type === "TM" ? TM_BANDS.map((b, i) => ({ ...b, capacity: b.max * 1000, key: String(i) })) : PLTD_BANDS.map((b, i) => ({ ...b, capacity: b.min || 1, key: String(i) }));
+}
+
+export function capacityBandKey(type: InstallationType, capacity: number) {
+  const band = findBand(type, capacity);
+  const bands = type === "TM" ? TM_BANDS : PLTD_BANDS;
+  return capacity > 0 && band ? String(bands.indexOf(band)) : "";
+}
 
 /** Kapasitas unit dalam satuan tabel: kVA untuk TM (input VA), kW untuk PLTD. */
 function findBand(type: InstallationType, capacity: number): Band | undefined {

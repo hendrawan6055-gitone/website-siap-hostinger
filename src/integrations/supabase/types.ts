@@ -14,6 +14,34 @@ export type Database = {
   }
   public: {
     Tables: {
+      affiliate_codes: {
+        Row: {
+          active: boolean
+          affiliate_name: string
+          code: string
+          created_at: string
+          id: string
+          percent: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          affiliate_name: string
+          code: string
+          created_at?: string
+          id?: string
+          percent: number
+        }
+        Update: {
+          active?: boolean
+          affiliate_name?: string
+          code?: string
+          created_at?: string
+          id?: string
+          percent?: number
+        }
+        Relationships: []
+      }
       applications: {
         Row: {
           address: string
@@ -23,6 +51,9 @@ export type Database = {
           code: string
           cost_breakdown: NonNullable<Json>
           created_at: string
+          discount_amount: number
+          discount_code: string | null
+          discount_percent: number
           district: string
           has_iuptls: boolean
           has_nidi: boolean
@@ -31,6 +62,7 @@ export type Database = {
           installation_type: string
           latitude: number | null
           longitude: number | null
+          nidi_number: string | null
           npwp: string | null
           old_register_no: string | null
           owner_name: string
@@ -54,6 +86,9 @@ export type Database = {
           code?: string
           cost_breakdown?: NonNullable<Json>
           created_at?: string
+          discount_amount?: number
+          discount_code?: string | null
+          discount_percent?: number
           district?: string
           has_iuptls?: boolean
           has_nidi?: boolean
@@ -62,6 +97,7 @@ export type Database = {
           installation_type: string
           latitude?: number | null
           longitude?: number | null
+          nidi_number?: string | null
           npwp?: string | null
           old_register_no?: string | null
           owner_name: string
@@ -84,6 +120,9 @@ export type Database = {
           code?: string
           cost_breakdown?: NonNullable<Json>
           created_at?: string
+          discount_amount?: number
+          discount_code?: string | null
+          discount_percent?: number
           district?: string
           has_iuptls?: boolean
           has_nidi?: boolean
@@ -92,6 +131,7 @@ export type Database = {
           installation_type?: string
           latitude?: number | null
           longitude?: number | null
+          nidi_number?: string | null
           npwp?: string | null
           old_register_no?: string | null
           owner_name?: string
