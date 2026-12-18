@@ -91,7 +91,7 @@ export function PriceFields({ value, onChange }: { value: PriceInput; onChange: 
           </div>
         ))}
         <p className="text-xs text-muted-foreground">Kolom kiri: kapasitas per unit ({u}). Kolom kanan: jumlah unit dengan kapasitas tersebut.</p>
-        {value.units.map((unit, i) => unit.capacity > 0 && <div key={i} className="space-y-2"><Label htmlFor={`actual-${i}`}>Kapasitas aktual unit {i + 1} ({u})</Label><Input id={`actual-${i}`} type="number" required min={0.001} step="any" value={unit.capacity} onChange={(e) => set({ units: value.units.map((x, j) => j === i ? { ...x, capacity: Number(e.target.value) } : x) })} /><p className="text-xs text-muted-foreground">Isi daya aktual instalasi. Kelompok tarif mengikuti daya ini; PLTD memakai total kW untuk izin.</p></div>)}
+        {value.units.map((unit, i) => <div key={i} className="space-y-2"><Label htmlFor={`actual-${i}`}>Kapasitas aktual unit {i + 1} ({u})</Label><Input id={`actual-${i}`} type="number" required min={0.001} step="any" value={unit.capacity || ""} onChange={(e) => set({ units: value.units.map((x, j) => j === i ? { ...x, capacity: Number(e.target.value) } : x) })} /><p className="text-xs text-muted-foreground">Isi daya aktual instalasi. Kelompok tarif mengikuti daya ini; PLTD memakai total kW untuk izin.</p></div>)}
         <Button type="button" variant="outline" size="sm" onClick={() => set({ units: [...value.units, { capacity: 0, qty: 1 }] })}>
           <Plus className="mr-1 h-4 w-4" /> Tambah unit
         </Button>
