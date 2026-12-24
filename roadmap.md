@@ -12,4 +12,5 @@
 - [x] Wajibkan nomor register lama dan nomor NIDI pada simulasi dan pengajuan.
 - [x] Tambahkan kode diskon dan pengelolaan afiliasi admin, hitung ulang potongan saat pengajuan.
 - [x] Uji perubahan simulasi, validasi, dan diskon di browser serta pengujian aturan.
-- [x] Uji pra-luncur 24 Desember 2026 di Lovable: pengajuan perpanjangan, dokumen wajib, bukti ditolak/kirim ulang/lunas, jadwal hari kerja, cetak tiket, tahap 2–5, unduh PDF, diskon aktif/nonaktif, dan akses setelah keluar; 18 tes otomatis lolos. Data serta berkas uji dan peran admin sementara dibersihkan. Belum mencakup login email/Google pada domain tujuan, beban serentak, atau VPS Hostinger.
+- [x] Uji pra-luncur 24 Desember 2026 di Lovable: pengajuan perpanjangan, dokumen wajib, bukti ditolak/kirim ulang/lunas, jadwal hari kerja, cetak tiket, tahap 2–5, unduh PDF, diskon aktif/nonaktif, dan akses setelah keluar; 18 tes otomatis lolos. Permohonan, kode afiliasi dan peran admin sementara dibersihkan. Belum mencakup login email/Google pada domain tujuan, beban serentak, atau VPS Hostinger.
+- [ ] Bersihkan tiga berkas uji privat di penyimpanan (dua bukti dan satu PDF dengan awalan d972fbb3-850f-4a4c-acc2-01b99658305b/5755a415-88a6-4f75-83b3-e7ab848a6b23): penghapusan melalui aplikasi tidak diizinkan; menunggu penghapusan lewat pengelolaan penyimpanan Lovable Cloud.
