@@ -40,8 +40,9 @@ function Index() {
             <span className="inline-flex items-center gap-2 rounded-full bg-primary-foreground/15 px-3 py-1 text-xs font-semibold">
               <Zap className="h-3.5 w-3.5 text-highlight" /> Portal Digital SLO
             </span>
-            <h1 className="mt-5 text-4xl font-extrabold leading-tight md:text-5xl">
-              Sertifikat Laik Operasi, 3T <span className="text-highlight">Tuntas&nbsp;Tanpa&nbsp;Tatap</span>
+            <h1 className="mt-5 text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">
+              <span className="block text-balance">Sertifikat Laik Operasi, <span className="whitespace-nowrap">3T</span></span>{" "}
+              <span className="mt-2 block whitespace-nowrap text-[clamp(1.25rem,6.5vw,2rem)] text-highlight md:text-2xl lg:text-3xl xl:text-4xl">Tuntas&nbsp;Tanpa&nbsp;Tatap</span>
             </h1>
             <p className="mt-5 max-w-lg text-lg opacity-90">
               Ajukan SLO instalasi Tegangan Menengah dan PLTD secara online, pilih jadwal inspeksi, pantau prosesnya, lalu unduh sertifikat Anda.
