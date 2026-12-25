@@ -7,7 +7,7 @@
 - [ ] Verifikasi email dan login Google pada domain VPS: menunggu layanan data tujuan dan domain.
 - [x] Pasang Bank BCA 7331156055 atas nama PT. Nalendra Handal Solusindo.
 - [x] Pajak: pengguna mengonfirmasi tanpa tambahan pajak.
-- [ ] Akun admin milik pengguna: menunggu pengguna mendaftar.
+- [x] Akun admin milik pengguna: peran admin diberikan ke hendrawan.marwan@gmail.com pada 25 Desember 2026.
 - [x] Ubah kapasitas ke pilihan kelompok tarif dengan harga otomatis.
 - [x] Wajibkan nomor register lama dan nomor NIDI pada simulasi dan pengajuan.
 - [x] Tambahkan kode diskon dan pengelolaan afiliasi admin, hitung ulang potongan saat pengajuan.
