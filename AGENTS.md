@@ -35,3 +35,4 @@ use the editor.
 - Derive ownership from verified server auth and check admin roles through has_role; privileged writes import the generated server client inside handlers only.
 - Enforce inspection capacity atomically in the database trigger and use Asia/Jakarta calendar dates in both UI and server validation, preventing concurrent overbooking and timezone drift.
 - Keep official contacts and payment instructions consistent with project memory; deployment instructions must distinguish checked Lovable hosting from unverified VPS setup.
+- For standalone VPS deployment, preserve the existing Auth/Data/Storage API contract with a compatible self-hosted stack rather than substituting plain PostgreSQL; keep Cloud unchanged until verified cutover.

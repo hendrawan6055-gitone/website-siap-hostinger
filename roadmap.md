@@ -3,7 +3,11 @@
 - [x] Periksa simulasi, akses masuk, pengajuan, pembayaran, jadwal, admin, tiket, unduhan, dan keluar memakai akun uji.
 - [x] Jalankan 18 pengujian tarif, aturan permohonan, dan rute; semuanya lolos.
 - [x] Perjelas panduan Hostinger dan batas layanan yang belum dapat diperiksa di VPS.
-- [ ] Pemasangan penuh di VPS: menunggu layanan data milik pengguna dan konfigurasi domain VPS.
+- [x] Siapkan panduan seluruh layanan di satu VPS untuk nalendra.co.id; RAM pengguna 8 GB atau lebih.
+- [ ] Pemasangan penuh di VPS: menunggu pelaksanaan pada VPS oleh pengelolanya; layanan data belum dibuat dan sistem operasi/CPU/disk belum diperiksa.
+- [ ] Pemulihan data/berkas dan koneksi aplikasi VPS: menunggu layanan tujuan, konfigurasi rahasia di VPS, serta ekspor dari Lovable Cloud.
+- [ ] Uji penyimpanan setelah restart/reboot dan pencadangan di luar VPS: menunggu pemasangan tujuan.
+- [ ] DNS/TLS nalendra.co.id dan subdomain layanan data: menunggu IP VPS dan pemeriksaan DNS agar tidak mengganggu email/domain yang sudah ada.
 - [ ] Verifikasi email dan login Google pada domain VPS: menunggu layanan data tujuan dan domain.
 - [x] Pasang Bank BCA 7331156055 atas nama PT. Nalendra Handal Solusindo.
 - [x] Pajak: pengguna mengonfirmasi tanpa tambahan pajak.
