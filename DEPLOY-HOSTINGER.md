@@ -2,7 +2,7 @@
 
 ## Status
 
-Pilihan pengguna: website, database, layanan akun, dan berkas di VPS Hostinger yang sama; RAM **8 GB atau lebih**, domain website **nalendra.co.id**. **Belum dipasang atau diuji pada VPS pengguna.** Pratinjau tetap memakai Lovable Cloud; jangan mengganti koneksi atau menghapus data sumber selama persiapan.
+Pilihan pengguna: website, database, layanan akun, dan berkas di VPS Hostinger yang sama; RAM **8 GB atau lebih**, domain website **nalendra.co.id**. **Belum dipasang pada VPS pengguna.** Pada 1 Januari 2027, build target Node berhasil menghasilkan `.output/server/index.mjs`; beranda dan `/simulasi` dari hasil build menjawab HTTP 200 pada uji lokal. Ini belum membuktikan VPS, layanan data, atau penyimpanan tujuan sudah siap. Pratinjau tetap memakai Lovable Cloud; jangan mengganti koneksi atau menghapus data sumber selama persiapan.
 
 Aplikasi memakai TanStack Start, autentikasi berbasis token, Data API, fungsi PostgreSQL, dan Storage API. PostgreSQL tunggal tidak menggantikan semuanya. Jalur yang sesuai dengan klien aplikasi adalah stack Supabase self-hosted resmi melalui Docker Compose di VPS pengguna. Ini layanan baru milik pengguna, bukan mengambil kunci rahasia dari Lovable Cloud.
 
@@ -70,24 +70,49 @@ Kunci service-role dan password database tidak boleh berada dalam `VITE_*`, aset
 
 Repositori memiliki `.env` pratinjau Cloud. Di salinan VPS, pastikan environment deployment menunjuk ke layanan baru dan mengoverride nilai publik lama saat build. Mengganti environment saat runtime saja **tidak** mengganti URL yang sudah tertanam dalam bundle browser.
 
-Setelah environment tersedia, jalankan dari salinan kode di VPS:
+Templat yang tersedia di `deploy/hostinger/`:
+- `app.env.example`: variabel website dan layanan data; salin ke `/etc/slo-online/app.env`, di luar folder kode/Git.
+- `slo-online.service`: menjalankan `.output/server/index.mjs` sebagai pengguna `sloonline` dan memuat environment tersebut.
+- `slo-online.nginx.conf`: reverse proxy website ke `127.0.0.1:3000` dan gateway layanan data ke `127.0.0.1:8000`; sesuaikan port bila instalasi layanan berbeda.
+
+Setelah layanan data dibuat, salin `deploy/hostinger/app.env.example` ke `/etc/slo-online/app.env`, isi nilai asli langsung di VPS, lalu batasi aksesnya. Jangan menaruh file berisi rahasia di dalam salinan Git. Dari salinan kode di VPS:
 
 ```bash
+sudo install -d -m 700 /etc/slo-online
+sudo cp deploy/hostinger/app.env.example /etc/slo-online/app.env
+# Edit /etc/slo-online/app.env secara lokal di VPS, kemudian:
+sudo chmod 600 /etc/slo-online/app.env
+set -a
+. /etc/slo-online/app.env
+set +a
 bun install --frozen-lockfile
-NITRO_PRESET=node-server bun run build
+bun run build
 test -f .output/server/index.mjs
 ```
 
-Paket konfigurasi aplikasi mendukung pemilihan target Nitro di luar pipeline Lovable. Namun hasil build Node dan lokasi output di atas **belum diuji untuk aplikasi ini di VPS**. Jika build gagal atau entry tidak ada, hentikan pemasangan dan periksa hasilnya; jangan menayangkan folder statis sebagai pengganti server aplikasi.
+`NITRO_PRESET=node-server` sudah ada pada templat environment. Build Lovable di sandbox sengaja mengabaikan variabel tersebut; perintah di atas ditujukan ke shell VPS biasa. Build Node dan lokasi entry telah diuji di sandbox dengan mode lingkungan Lovable dilepas, tetapi **belum diuji pada VPS pengguna**. Jika build gagal atau entry tidak ada, hentikan pemasangan dan periksa hasilnya; jangan menayangkan folder statis sebagai pengganti server aplikasi.
 
-Jalankan entry Node yang terverifikasi melalui PM2/systemd dengan environment server lengkap. Bind website ke loopback, teruskan melalui Nginx, dan pastikan environment serta proses dimuat kembali setelah reboot. Jangan menaruh rahasia dalam argumen command yang terlihat pada daftar proses. Environment shell build tidak otomatis menjadi environment PM2/systemd saat restart.
+Setelah build berhasil, pasang proses website:
+
+```bash
+sudo useradd --system --home /opt/slo-online --shell /usr/sbin/nologin sloonline
+sudo cp deploy/hostinger/slo-online.service /etc/systemd/system/slo-online.service
+# Pastikan path pada ExecStart sama dengan hasil `which node` di VPS.
+sudo systemctl daemon-reload
+sudo systemctl enable --now slo-online
+systemctl status slo-online --no-pager
+```
+
+Pastikan pengguna `sloonline` dapat membaca kode di `/opt/slo-online`. Bind website ke loopback, teruskan melalui Nginx, dan pastikan environment serta proses dimuat kembali setelah reboot. Jangan menaruh rahasia dalam argumen command yang terlihat pada daftar proses. Environment shell build tidak otomatis menjadi environment systemd saat restart; templat memakai `EnvironmentFile` untuk mengatasinya.
+
+Setelah DNS `nalendra.co.id` dan `data.nalendra.co.id` benar-benar mengarah ke VPS, pasang templat Nginx, sesuaikan port gateway bila perlu, lalu jalankan `sudo nginx -t` sebelum reload. Aktifkan HTTPS dengan Certbot/Nginx setelah uji HTTP dan DNS berhasil. Jangan membuka PostgreSQL, pooler, atau panel pengelolaan ke internet.
 
 ## 5. Login, email, dan aset
 
 - Konfigurasi SMTP untuk verifikasi email dan pemulihan password. Jangan mengaktifkan konfirmasi otomatis hanya untuk melewati kesalahan pengiriman.
 - Daftarkan callback OAuth layanan baru pada konfigurasi Google milik pengguna. Login Google yang dikelola Lovable tidak otomatis pindah ke VPS.
 - Daftarkan redirect website sesuai aplikasi: login kembali ke `/auth`, pemulihan ke `/reset-password`.
-- Periksa logo/gambar dari domain VPS. Aset dengan awalan `/__l5e/` mungkin memerlukan penyesuaian/salinan lokal; jangan menganggap alamat aset pratinjau dapat dipakai di luar Lovable.
+- Logo menggunakan salinan lokal `public/logo-handal.png` dan gambar hero dibundel bersama aplikasi. Build Node terakhir tidak memuat referensi `/__l5e/`; bila nanti menambah aset CDN baru, sediakan juga salinan yang dapat dilayani domain VPS.
 
 ## 6. Uji sebelum peluncuran
 

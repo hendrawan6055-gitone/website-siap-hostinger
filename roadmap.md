@@ -4,6 +4,7 @@
 - [x] Jalankan 18 pengujian tarif, aturan permohonan, dan rute; semuanya lolos.
 - [x] Perjelas panduan Hostinger dan batas layanan yang belum dapat diperiksa di VPS.
 - [x] Siapkan panduan seluruh layanan di satu VPS untuk nalendra.co.id; RAM pengguna 8 GB atau lebih.
+- [x] Verifikasi build Node lokal untuk VPS: `.output/server/index.mjs` berhasil dibuat; beranda dan simulasi menjawab HTTP 200. Siapkan templat environment, systemd, dan Nginx di `deploy/hostinger/`; logo memakai aset lokal `public/logo-handal.png`; belum diuji pada VPS pengguna.
 - [ ] Pemasangan penuh di VPS: menunggu pelaksanaan pada VPS oleh pengelolanya; layanan data belum dibuat dan sistem operasi/CPU/disk belum diperiksa.
 - [ ] Pemulihan data/berkas dan koneksi aplikasi VPS: menunggu layanan tujuan, konfigurasi rahasia di VPS, serta ekspor dari Lovable Cloud.
 - [ ] Uji penyimpanan setelah restart/reboot dan pencadangan di luar VPS: menunggu pemasangan tujuan.

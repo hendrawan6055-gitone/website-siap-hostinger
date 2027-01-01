@@ -1,0 +1,21 @@
+[Unit]
+Description=SLO Online - TanStack Start
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sloonline
+Group=sloonline
+WorkingDirectory=/opt/slo-online
+EnvironmentFile=/etc/slo-online/app.env
+ExecStart=/usr/bin/node /opt/slo-online/.output/server/index.mjs
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

@@ -36,3 +36,4 @@ use the editor.
 - Enforce inspection capacity atomically in the database trigger and use Asia/Jakarta calendar dates in both UI and server validation, preventing concurrent overbooking and timezone drift.
 - Keep official contacts and payment instructions consistent with project memory; deployment instructions must distinguish checked Lovable hosting from unverified VPS setup.
 - For standalone VPS deployment, preserve the existing Auth/Data/Storage API contract with a compatible self-hosted stack rather than substituting plain PostgreSQL; keep Cloud unchanged until verified cutover.
+- Keep VPS deployment templates in `deploy/hostinger/`; templates contain no secrets and must not alter the active Lovable Cloud connection.
